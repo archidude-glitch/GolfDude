@@ -676,3 +676,5 @@
   }
   .app.round-lock .boardbody { border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; box-shadow: none; }
   .app.round-lock .roundscroll > .card:last-child { margin-bottom: 0; }
+  /* 실제타수 모드에서도 빈 칸 높이 유지 — 모드 토글 시 표 높이가 흔들리지 않게 */
+  .sc.empty .s { line-height: 21px; }
