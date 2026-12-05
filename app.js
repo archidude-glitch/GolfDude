@@ -6,8 +6,8 @@
 (function () {
   "use strict";
 
-  var E = window.GolfEngine, DB = window.GolfDB, SYNC = window.GolfSync, CSV = window.GolfCSV;
-  var APP_VERSION = "1.0.6";
+  var E = window.GolfEngine, DB = window.GolfDB, SYNC = window.GolfSync, CSV = window.GolfCSV, SHARE = window.GolfShare;
+  var APP_VERSION = "1.0.7";
   var DOW = ["일", "월", "화", "수", "목", "금", "토"];
   var CODE_URL = "https://github.com/archidude-glitch/GolfDude/blob/main/apps_script.gs";
   var RAW_URL = "https://raw.githubusercontent.com/archidude-glitch/GolfDude/main/apps_script.gs";
@@ -475,6 +475,165 @@
     } catch (e) {
       toast("파일을 만들지 못했어요 · " + ((e && e.message) || e));
     }
+  }
+
+  /* ------------------------------------------------ 친구 공유 */
+  function playerNames(round) {
+    return ((round && round.players) || []).map(function (p) {
+      return typeof p === "string" ? p : ((p && p.name) || "");
+    });
+  }
+
+  function shareToast(out) {
+    if (!out) return;
+    if (out.mode === "copied") toast("공유 링크가 복사됐어요! 카톡에 붙여넣기 하세요");
+    else if (out.mode === "failed") toast("공유 링크를 준비하지 못했어요 · 잠시 뒤 다시 눌러 주세요");
+  }
+
+  function shareRoundNow(round) {
+    if (!round) { toast("공유할 라운드가 없어요"); return; }
+    var res = E.settleRound(round.base_unit, round.holes, playerNames(round));
+    SHARE.shareRound(round, res).then(shareToast).catch(function () {
+      toast("공유 링크를 준비하지 못했어요");
+    });
+  }
+
+  function shareAppLink() {
+    SHARE.shareApp().then(shareToast).catch(function () {
+      toast("공유 링크를 준비하지 못했어요");
+    });
+  }
+
+  function isStandalone() {
+    try {
+      if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
+    } catch (e) { /* ignore */ }
+    return !!(window.navigator && window.navigator.standalone);
+  }
+
+  function closeShareReceive() {
+    $("shareVeil").classList.remove("on");
+    SHARE.clearHash();            /* 새로고침해도 다시 뜨지 않게 */
+  }
+
+  /* 친구가 보낸 라운드 저장 — 같은 id면 갱신(중복 없음), 원하면 새 id로 한 건 더 */
+  function saveSharedRound(round, asNew) {
+    var copy = JSON.parse(JSON.stringify(round));
+    if (asNew) copy.id = newId();
+    copy.synced_at = null;
+    copy.sheet_block_row = null;
+    copy.updated_at = nowISO();
+    if (!copy.created_at) copy.created_at = nowISO();
+    if (!copy.pars) copy.pars = { front: [], back: [] };
+    return DB.putRound(copy).then(function () {
+      replaceInRounds(copy);
+      closeShareReceive();
+      showView("records");
+      loadRecords();
+      toast(asNew ? "새 라운드로 저장했어요 · 기록에 바로 반영" : "내 GolfDude에 저장했어요 · 기록에 바로 반영");
+    }).catch(function (e) {
+      toast("저장하지 못했어요 · " + ((e && e.message) || e));
+      throw e;
+    });
+  }
+
+  function openShareReceive(round) {
+    var box = $("shareBox");
+    clear(box);
+    var res = E.settleRound(round.base_unit, round.holes, playerNames(round));
+    var total = (round.holes || []).length;
+    var entered = 0;
+    (round.holes || []).forEach(function (h) {
+      if ((h.scores || []).some(function (x) { return x !== null && x !== undefined; })) entered++;
+    });
+    var fin = round.status === "finalized";
+
+    box.appendChild(el("div", "sh-eyebrow", "친구가 보낸 라운드"));
+    box.appendChild(el("h3", null, round.club || "골프장"));
+    box.appendChild(el("div", "sub", (round.played_on || "") + " (" + (round.dow || dowOf(round.played_on)) + ") · " +
+      round.front_course + " / " + round.back_course + " · 타당 " + won(round.base_unit) + "원"));
+
+    var tags = el("div", "sharetags");
+    tags.appendChild(el("span", "status " + (fin ? "done" : "live"), fin ? "확정" : "진행 중"));
+    tags.appendChild(el("span", "status", entered + "/" + total + "홀 입력"));
+    if (entered && res.balanced) tags.appendChild(el("span", "status synced", "4인 합계 0원"));
+    box.appendChild(tags);
+
+    var head = el("div", "sumrow head");
+    head.appendChild(el("div", null, "선수"));
+    head.appendChild(el("div", "v", "총타수"));
+    head.appendChild(el("div", "v", "손익"));
+    box.appendChild(head);
+    res.players.forEach(function (p) {
+      var row = el("div", "sumrow");
+      row.appendChild(el("div", "sn", playerNames(round)[p.seat]));
+      row.appendChild(el("div", "v", p.strokes ? p.strokes + "타" : "—"));
+      var v = el("div", "v " + (p.final > 0 ? "up" : (p.final < 0 ? "down" : "")));
+      v.textContent = signed(p.final);
+      row.appendChild(v);
+      box.appendChild(row);
+    });
+
+    if (!isStandalone()) {
+      var hint = el("div", "shareinstallhint");
+      hint.appendChild(el("b", null, "홈 화면에 설치하는 법"));
+      hint.appendChild(el("div", null, "갤럭시 Chrome · ⋮ → 설치 및 바로가기 만들기 → 설치"));
+      hint.appendChild(el("div", null, "아이폰 Safari · 공유 → 홈 화면에 추가"));
+      box.appendChild(hint);
+    }
+
+    var foot = el("div");
+    box.appendChild(foot);
+
+    DB.getRound(round.id).then(function (existing) {
+      var acts = el("div", "sheet-actions");
+      var close = el("button", "btn", "닫기");
+      close.type = "button";
+      close.addEventListener("click", closeShareReceive);
+      acts.appendChild(close);
+      var save = el("button", "btn primary", existing ? "최신 내용으로 덮어쓰기" : "내 GolfDude에 저장하기");
+      save.type = "button";
+      save.addEventListener("click", function () {
+        save.disabled = true;
+        save.textContent = "저장 중…";
+        saveSharedRound(round, false).catch(function () {
+          save.disabled = false;
+          save.textContent = existing ? "최신 내용으로 덮어쓰기" : "내 GolfDude에 저장하기";
+        });
+      });
+      acts.appendChild(save);
+      foot.appendChild(acts);
+
+      if (existing) {
+        foot.appendChild(el("div", "okbox", "이미 내 기록에 있는 라운드예요. 같은 링크를 다시 저장해도 중복되지 않고 최신 내용으로 갱신됩니다."));
+        var asNew = el("button", "btn sm sharefull", "내 기록에 새 라운드로 따로 저장");
+        asNew.type = "button";
+        asNew.style.marginTop = "8px";
+        asNew.addEventListener("click", function () {
+          asNew.disabled = true;
+          saveSharedRound(round, true).catch(function () { asNew.disabled = false; });
+        });
+        foot.appendChild(asNew);
+      }
+      foot.appendChild(el("div", "hint", "저장하면 이 기기의 기록·누적 탭에 바로 반영됩니다. 내 구글 시트로 보내지 않은 상태로 남습니다."));
+      $("shareVeil").classList.add("on");
+    }).catch(function (e) {
+      toast("받은 라운드를 열지 못했어요 · " + e.message);
+    });
+  }
+
+  /* #share=… 링크로 앱이 열렸는지 확인 */
+  function handleShareLink() {
+    var token = SHARE.readHash();
+    if (!token) return false;
+    var out = SHARE.decode(token);
+    if (!out.ok) {
+      SHARE.clearHash();
+      toast("공유 링크를 읽지 못했어요 · " + (out.error || "형식 오류"));
+      return false;
+    }
+    openShareReceive(out.round);
+    return true;
   }
 
   /* ------------------------------------------------ 스코어카드 */
@@ -1015,6 +1174,12 @@
       box.appendChild(up);
     }
 
+    var share = el("button", "btn sharefull", "🔗 친구에게 이 라운드 공유");
+    share.type = "button";
+    share.style.marginTop = "8px";
+    share.addEventListener("click", function () { shareRoundNow(S.round); });
+    box.appendChild(share);
+
     box.appendChild(el("div", "hint", "내려받은 CSV는 PC·모바일 엑셀과 구글 시트에서 바로 열립니다(UTF-8). 기록 탭에서 언제든 다시 받을 수 있어요."));
     $("sheetVeil").classList.add("on");
   }
@@ -1244,10 +1409,14 @@
       box.appendChild(row);
     }
     var ex = el("div", "sheet-actions");
-    var sv = el("button", "btn primary", "파일 저장 (엑셀·시트용)");
+    var sv = el("button", "btn", "파일 저장");
     sv.type = "button";
     sv.addEventListener("click", function () { saveRoundFile(r.raw); });
     ex.appendChild(sv);
+    var shr = el("button", "btn primary", "🔗 친구 공유");
+    shr.type = "button";
+    shr.addEventListener("click", function () { shareRoundNow(r.raw); });
+    ex.appendChild(shr);
     box.appendChild(ex);
 
     var act = el("div", "sheet-actions");
@@ -1398,6 +1567,11 @@
     s3.appendChild(el("b", null, "3"));
     s3.appendChild(document.createTextNode("설치하면 주소창 없이 전체 화면으로 열리고, 인터넷이 없어도 라운드를 기록할 수 있어요."));
     card4.appendChild(s3);
+    var shareInstall = el("button", "btn sm sharefull", "🔗 친구에게 GolfDude 설치 링크 공유");
+    shareInstall.type = "button";
+    shareInstall.style.marginTop = "11px";
+    shareInstall.addEventListener("click", shareAppLink);
+    card4.appendChild(shareInstall);
     box.appendChild(card4);
 
     /* ---------------- 고급 · 구글 시트 자동 연동 (선택) ---------------- */
@@ -1662,6 +1836,7 @@
       });
     }).then(function () {
       if (!navigator.onLine) document.body.classList.add("is-offline");
+      handleShareLink();          /* 카톡에서 #share=… 링크로 열렸으면 받은 라운드 카드 */
       SYNC.flush().then(function (out) {
         if (out && out.sent) {
           toast("보내지 못했던 기록 " + out.sent + "건을 시트로 보냈어요");
@@ -1719,6 +1894,7 @@
   });
 
   $("btnFinalize").addEventListener("click", openFinalize);
+  $("btnShare").addEventListener("click", function () { shareRoundNow(S.round); });
   $("btnSaveFile").addEventListener("click", function () { saveRoundFile(S.round); });
   $("btnSheet").addEventListener("click", openSheet);
   $("hpPrev").addEventListener("click", function () { goHole(S.hp.hole - 1); });
@@ -1753,6 +1929,8 @@
   $("pickVeil").addEventListener("click", function (e) { if (e.target === $("pickVeil")) closePick(); });
   $("recVeil").addEventListener("click", function (e) { if (e.target === $("recVeil")) closeRec(); });
   $("sheetVeil").addEventListener("click", function (e) { if (e.target === $("sheetVeil")) closeSheet(); });
+  $("shareVeil").addEventListener("click", function (e) { if (e.target === $("shareVeil")) closeShareReceive(); });
+  window.addEventListener("hashchange", function () { handleShareLink(); });
   $("btnAddClub").addEventListener("click", openAddClub);
   $("addCancel").addEventListener("click", function () { $("addVeil").classList.remove("on"); });
   $("addSave").addEventListener("click", saveAddClub);

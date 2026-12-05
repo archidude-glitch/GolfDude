@@ -12,7 +12,7 @@
 <link rel="manifest" href="./manifest.webmanifest" />
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
-<link rel="stylesheet" href="./style.css?v=1.0.6" />
+<link rel="stylesheet" href="./style.css?v=1.0.7" />
 <title>GolfDude</title>
 </head>
 <body>
@@ -137,6 +137,7 @@
   <!-- ============ 하단 고정 액션 ============ -->
   <nav class="actionbar" id="actionBar" hidden>
     <button class="abtn primary" id="btnFinalize" type="button"><span class="ico">✔</span><span>라운드 확정</span></button>
+    <button class="abtn" id="btnShare" type="button"><span class="ico">🔗</span><span>친구 공유</span></button>
     <button class="abtn" id="btnSaveFile" type="button"><span class="ico">⤓</span><span>파일 저장</span></button>
     <button class="abtn" id="btnSheet" type="button"><span class="ico">⟳</span><span>구글 시트</span></button>
   </nav>
@@ -199,12 +200,18 @@
   <div class="sheetbox" id="sheetBox"></div>
 </div>
 
+<!-- 친구가 보낸 라운드 (#share=… 링크로 열었을 때) -->
+<div class="veil top" id="shareVeil">
+  <div class="sharecard" id="shareBox"></div>
+</div>
+
 <div class="toast" id="toast"></div>
 
-<script src="./engine.js?v=1.0.6"></script>
-<script src="./db.js?v=1.0.6"></script>
-<script src="./sync.js?v=1.0.6"></script>
-<script src="./csv.js?v=1.0.6"></script>
-<script src="./app.js?v=1.0.6"></script>
+<script src="./engine.js?v=1.0.7"></script>
+<script src="./db.js?v=1.0.7"></script>
+<script src="./sync.js?v=1.0.7"></script>
+<script src="./csv.js?v=1.0.7"></script>
+<script src="./share.js?v=1.0.7"></script>
+<script src="./app.js?v=1.0.7"></script>
 </body>
 </html>
