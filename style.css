@@ -541,3 +541,104 @@
   .sharecard .hint { margin-top: 9px; }
   .sharecard .sheet-actions { margin-top: 12px; }
   .sharecard .sumrow { font-size: 12px; }
+  /* ================= v1.1.0 · 라운드 설정 / 스코어카드 파인튜닝 ================= */
+
+  /* ---- A. 설정 화면 ---- */
+  .card > h2 { font-size: 15.5px; font-weight: 800; letter-spacing: -.02em; color: var(--deep); margin-bottom: 11px; gap: 8px; }
+  .card > h2 .n { width: 20px; height: 20px; font-size: 11px; }
+
+  /* 골프장 전체 목록 — 한 단계 작고 약간 흐린 색 */
+  .clublist { max-height: min(300px, 42vh); }
+  .clubrow { padding: 7px 11px; }
+  .clubrow .cn { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+  .clubrow .cr { font-size: 10px; color: #94A3B8; }
+  .clubrow .flag { color: var(--fairway); }
+  .clubrow.picked { background: var(--mint); }
+  .clubrow.picked .cn { color: var(--ink); font-weight: 800; }
+
+  /* 코스 선택 — 빈칸으로 열고, 은은한 민트 음영 */
+  .course-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+  .course-head .ch-l { font-size: 11px; font-weight: 800; color: var(--muted); }
+  .course-head .ch-r { font-size: 11px; font-weight: 800; color: var(--deep); font-family: "JetBrains Mono", monospace; }
+  .coursepick { background: var(--mint); border-color: var(--mint-2); }
+  .coursepick .cp-l { color: #0F766E; opacity: .75; }
+  .coursepick select { color: var(--deep); font-size: 14.5px; }
+  .coursepick select.blank { color: #94A3B8; font-weight: 600; }
+  .coursepick.needs { border-color: var(--fairway); box-shadow: 0 0 0 2px rgba(16,185,129,.20); }
+
+  /* 플레이어 이름칸 — 가운데 정렬 · 민트 음영 */
+  .prow input.txt { text-align: center; font-size: 15px; font-weight: 800; background: var(--mint); border-color: var(--mint-2); }
+  .prow input.txt::placeholder { color: #94A3B8; font-weight: 600; }
+  .daterow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tee, select.tee { background: var(--mint); border-color: var(--mint-2); color: var(--deep); font-weight: 700; font-size: 14px; }
+  .tee.blank { color: #94A3B8; font-weight: 600; }
+
+  /* ---- B-1. 인별 합계 카드 ---- */
+  .moneybar { padding: 8px 12px 9px; }
+  .pcard { padding: 7px 5px 6px; }
+  .pcard .pname { font-size: 11.5px; font-weight: 800; color: var(--ink); margin-bottom: 1px; }
+  .pcard .prel { font-size: 20px; font-weight: 800; line-height: 1.12; letter-spacing: -.03em; font-family: "JetBrains Mono", ui-monospace, monospace; }
+  .pcard .prel.over { color: var(--minus); }      /* +는 오버파 = 빨강 */
+  .pcard .prel.under { color: var(--plus); }      /* −는 언더파 = 파랑 */
+  .pcard .prel.par { color: var(--ink-2); }
+  .pcard .pmoney { font-size: 10px; font-weight: 700; line-height: 1.3; font-family: "JetBrains Mono", monospace; color: var(--muted); opacity: .95; }
+  .pcard .pmoney.up { color: var(--plus); }
+  .pcard .pmoney.down { color: var(--minus); }
+  .pcard .plead { font-size: 8.5px; font-weight: 800; color: var(--amber-ink); margin-top: 1px; }
+
+  /* ---- B-3. 점수표 상단 ---- */
+  .bhead { background: var(--card); color: var(--ink); border-bottom: 1px solid var(--line); padding: 10px 12px; }
+  .bhead .bh-l { font-size: 16px; font-weight: 800; color: var(--ink); letter-spacing: -.02em; min-width: 0; }
+  .bhead .bh-l span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bhead .bh-r { opacity: 1; gap: 0; }
+  .modetog { font-size: 11.5px; font-weight: 800; padding: 5px 12px; background: var(--deep); border: 1px solid var(--deep); color: #fff; }
+  .modetog:active { background: #0B5F59; }
+
+  /* 플레이어 이름 헤더 */
+  .phead { display: grid; grid-template-columns: 34px 30px repeat(4, minmax(0, 1fr)); background: var(--paper-2); border-bottom: 1px solid var(--line); }
+  .phead > div { text-align: center; padding: 6px 2px; font-size: 11px; font-weight: 800; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .phead .ph-blank { grid-column: 1 / span 2; }
+  @media (min-width: 560px) {
+    .phead { grid-template-columns: 44px 40px repeat(4, minmax(0, 1fr)); }
+    .phead > div { font-size: 12px; }
+  }
+
+  /* ---- B-4. 전반/후반 코스 + 규정타수 행 ---- */
+  .brow.sec { background: var(--mint); border-top: 1px solid var(--mint-2); border-bottom: 1px solid var(--mint-2); }
+  .brow.sec .secl { font-size: 12px; font-weight: 800; color: var(--deep); letter-spacing: .02em; padding: 6px 10px; }
+
+  /* ---- B-6~8. 홀 점수칸 ---- */
+  .sc { min-height: 50px; }
+  .sc .s { font-size: 20px; font-weight: 800; }
+  .sc .s.rel { font-size: 20px; }
+  .sc .net { font-size: 8.5px; margin-top: 1px; }
+  .sc .term { position: absolute; top: 2px; right: 3px; font-size: 8px; font-weight: 700; line-height: 1.1; color: var(--muted); opacity: .78; letter-spacing: -.04em; }
+  .sc .nterm { position: absolute; top: 2px; right: 3px; font-size: 8px; font-weight: 800; line-height: 1.1; color: #DC2626; letter-spacing: -.04em; }
+  .sc.near { box-shadow: inset 3px 0 0 var(--near-ink); background: rgba(220,252,231,.55); }
+  .sc.birdie.near { background: var(--plus-soft); }
+  @media (min-width: 560px) {
+    .sc { min-height: 54px; }
+    .sc .s, .sc .s.rel { font-size: 22px; }
+    .sc .term, .sc .nterm { font-size: 8.5px; }
+  }
+
+  /* ---- B-9. 경기결과 ---- */
+  .sumcard h2.sumtitle { font-size: 17px; font-weight: 800; letter-spacing: -.02em; margin-bottom: 10px; }
+  .sumrow.head { font-size: 10.5px; font-weight: 800; }
+  .sumrow .sn { font-size: 13.5px; font-weight: 800; }
+  .sumrow .v { font-size: 13.5px; font-weight: 700; }
+
+  /* v1.1.0 · 상단 버튼 줄바꿈 방지 + 골프장 선택 접기 */
+  .brand { flex: 1 1 auto; min-width: 0; }
+  .brand .eyebrow { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand h1 { white-space: nowrap; }
+  .top-actions { flex: 0 0 auto; }
+  .iconbtn { white-space: nowrap; }
+  .clubrow.selrow { cursor: default; padding: 10px 11px; }
+  .clubrow.selrow .cn { font-size: 14px; font-weight: 800; color: var(--ink); }
+  .clubrow.selrow .cr { font-size: 10.5px; color: var(--muted); }
+  .chgbtn {
+    flex: 0 0 auto; padding: 5px 12px; border-radius: 999px;
+    border: 1px solid var(--mint-2); background: #fff;
+    font-size: 12px; font-weight: 800; color: var(--deep);
+  }
