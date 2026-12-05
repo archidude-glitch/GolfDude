@@ -7,7 +7,7 @@
   "use strict";
 
   var E = window.GolfEngine, DB = window.GolfDB, SYNC = window.GolfSync, CSV = window.GolfCSV, SHARE = window.GolfShare;
-  var APP_VERSION = "1.0.7";
+  var APP_VERSION = "1.1.0";
   var DOW = ["일", "월", "화", "수", "목", "금", "토"];
   var CODE_URL = "https://github.com/archidude-glitch/GolfDude/blob/main/apps_script.gs";
   var RAW_URL = "https://raw.githubusercontent.com/archidude-glitch/GolfDude/main/apps_script.gs";
@@ -17,6 +17,7 @@
     clubs: [],
     baseClubs: [],
     customs: [],
+    listOpen: true,
     parOverrides: {},
     coursesMeta: null,
     rounds: [],
@@ -136,7 +137,7 @@
   }
   function searchClubs(q) {
     var raw = String(q || "").replace(/\s+/g, "");
-    if (!raw) return S.clubs.slice(0, 40);
+    if (!raw) return S.clubs.slice();
     var k = normKey(q);
     var out = [];
     for (var i = 0; i < S.clubs.length; i++) {
@@ -148,7 +149,6 @@
           (c.region || "").indexOf(raw) >= 0 || aliasHit) {
         out.push(c);
       }
-      if (out.length >= 40) break;
     }
     return out;
   }
@@ -172,8 +172,29 @@
   function renderClubList() {
     var box = $("clubList");
     clear(box);
-    var list = searchClubs($("clubQ").value);
     var q = $("clubQ").value.trim();
+    if (S.club && !S.listOpen && !q) {
+      /* 골라 둔 골프장은 한 줄로 접어 두고, [변경]으로 다시 펼친다. */
+      var row = el("div", "clubrow picked selrow");
+      var picked = el("span");
+      picked.style.display = "block";
+      picked.style.minWidth = "0";
+      picked.appendChild(el("span", "cn", S.club.club));
+      picked.appendChild(el("span", "cr", (S.club.region || "지역 미상") + " · " + S.club.courses.length + "개 코스" + (S.club.custom ? " · 직접 추가" : "")));
+      row.appendChild(picked);
+      var chg = el("button", "chgbtn", "변경");
+      chg.type = "button";
+      chg.addEventListener("click", function () {
+        S.listOpen = true;
+        renderClubList();
+        $("clubQ").focus();
+      });
+      row.appendChild(chg);
+      box.appendChild(row);
+      $("clubCount").textContent = "전체 " + S.clubs.length + "곳 중 선택했어요 · [변경]으로 다시 찾을 수 있어요";
+      return;
+    }
+    var list = searchClubs($("clubQ").value);
     if (!list.length) {
       var e = el("div", "empty", S.clubs.length
         ? "찾는 골프장이 없어요.\n아래 [＋ 목록에 없는 골프장 추가]로 넣어 주세요."
@@ -201,9 +222,11 @@
 
   function pickClub(c) {
     S.club = c;
+    S.listOpen = false;
     S.draftOverride = {};
-    S.frontIdx = 0;
-    S.backIdx = c.courses.length > 1 ? 1 : 0;
+    /* 코스는 자동으로 채우지 않는다 — 사용자가 직접 고르도록 빈칸으로 연다. */
+    S.frontIdx = null;
+    S.backIdx = null;
     renderClubList();
     renderCourses();
     $("courseField").hidden = false;
@@ -213,14 +236,30 @@
     var c = S.club;
     var fs = $("frontSel"), bs = $("backSel");
     clear(fs); clear(bs);
+    function placeholder(sel, label) {
+      var o = document.createElement("option");
+      o.value = "";
+      o.textContent = label;
+      sel.appendChild(o);
+    }
+    placeholder(fs, "전반 코스 선택");
+    placeholder(bs, "후반 코스 선택");
     c.courses.forEach(function (course, i) {
       var o1 = document.createElement("option"); o1.value = String(i); o1.textContent = course.name + " (Par " + course.par + ")";
       fs.appendChild(o1);
       var o2 = document.createElement("option"); o2.value = String(i); o2.textContent = course.name + " (Par " + course.par + ")";
       bs.appendChild(o2);
     });
-    fs.value = String(S.frontIdx);
-    bs.value = String(S.backIdx);
+    fs.value = S.frontIdx === null ? "" : String(S.frontIdx);
+    bs.value = S.backIdx === null ? "" : String(S.backIdx);
+    fs.classList.toggle("blank", S.frontIdx === null);
+    bs.classList.toggle("blank", S.backIdx === null);
+    $("frontPick").classList.remove("needs");
+    $("backPick").classList.remove("needs");
+    var p = currentPars();
+    $("courseMeta").textContent = p
+      ? "18홀 · Par " + (p.front.reduce(function (a, b) { return a + b; }, 0) + p.back.reduce(function (a, b) { return a + b; }, 0))
+      : "18홀 · Par —";
     renderParStrip();
   }
 
@@ -238,7 +277,8 @@
     var p = currentPars();
     var strip = $("parStrip");
     clear(strip);
-    if (!p) return;
+    if (!p) { strip.hidden = true; return; }
+    strip.hidden = false;
     var head = el("div", "ps-head");
     head.appendChild(el("span", null, p.frontName + " · Par " + p.front.reduce(function (a, b) { return a + b; }, 0)));
     head.appendChild(el("span", null, p.backName + " · Par " + p.back.reduce(function (a, b) { return a + b; }, 0)));
@@ -318,19 +358,6 @@
     if (S.club) renderCourses();
   }
 
-  function renderLastMembers() {
-    var box = $("lastMembers");
-    clear(box);
-    if (!S.lastSetup || !S.lastSetup.players) return;
-    var b = el("button", "chip sm ghost", "지난 라운드 멤버: " + S.lastSetup.players.join(" · "));
-    b.type = "button";
-    b.addEventListener("click", function () {
-      for (var i = 0; i < 4; i++) $("p" + i).value = S.lastSetup.players[i] || "";
-      if (S.lastSetup.base_unit) setUnit(S.lastSetup.base_unit);
-    });
-    box.appendChild(b);
-  }
-
   function setUnit(v) {
     S.unit = Number(v) || 0;
     $("unitInput").value = S.unit || "";
@@ -342,28 +369,38 @@
       : "타당 단위금액을 입력해 주세요.";
   }
 
+  /* 티오프 시간 선택 메뉴 — 오전/오후 00시 00분 (10분 단위 · 04:00~20:00) */
+  function buildTeeOptions() {
+    var sel = $("teeOff");
+    clear(sel);
+    var o0 = document.createElement("option");
+    o0.value = "";
+    o0.textContent = "티오프 시간 선택";
+    sel.appendChild(o0);
+    for (var m = 4 * 60; m <= 20 * 60; m += 10) {
+      var h = Math.floor(m / 60), mi = m % 60;
+      var h12 = h % 12; if (h12 === 0) h12 = 12;
+      var o = document.createElement("option");
+      o.value = pad2(h) + ":" + pad2(mi);
+      o.textContent = (h < 12 ? "오전 " : "오후 ") + pad2(h12) + "시 " + pad2(mi) + "분";
+      sel.appendChild(o);
+    }
+    sel.value = "";
+    sel.classList.add("blank");
+  }
+
   function setupDefaults() {
     S.today = todayKST();
     $("playedOn").value = S.today;
     $("unitInput").value = S.unit;
     setUnit(S.unit);
+    buildTeeOptions();
     if (S.lastSetup && S.lastSetup.players) {
       for (var i = 0; i < 4; i++) $("p" + i).value = S.lastSetup.players[i] || "";
       var c = findClub(S.lastSetup.club);
-      if (c) {
-        pickClub(c);
-        var fi = -1, bi = -1;
-        for (var k = 0; k < c.courses.length; k++) {
-          if (c.courses[k].name === S.lastSetup.front_course) fi = k;
-          if (c.courses[k].name === S.lastSetup.back_course) bi = k;
-        }
-        if (fi >= 0) S.frontIdx = fi;
-        if (bi >= 0) S.backIdx = bi;
-        renderCourses();
-      }
+      if (c) pickClub(c);          /* 골프장만 기억 · 코스는 빈칸으로 */
       if (S.lastSetup.base_unit) setUnit(S.lastSetup.base_unit);
     }
-    renderLastMembers();
     renderClubList();
     if (!$("p0").value) $("p0").value = "정민";
   }
@@ -371,14 +408,21 @@
   /* ------------------------------------------------ 게임 시작 */
   function startGame() {
     var p = currentPars();
-    if (!S.club) { toast("골프장을 선택해 주세요"); return; }
-    if (!p) { toast("전반·후반 코스를 선택해 주세요"); return; }
+    if (!S.club) { toast("골프장을 골라 주세요"); return; }
+    if (!p) {
+      if (S.frontIdx === null) $("frontPick").classList.add("needs");
+      if (S.backIdx === null) $("backPick").classList.add("needs");
+      if (S.frontIdx === null) toast("전반 코스를 선택해 주세요");
+      else toast("후반 코스를 선택해 주세요");
+      return;
+    }
     var names = [$("p0").value.trim(), $("p1").value.trim(), $("p2").value.trim(), $("p3").value.trim()];
-    for (var i = 0; i < 4; i++) if (!names[i]) { toast("선수 " + (i + 1) + " 이름을 입력해 주세요"); return; }
-    if (new Set(names).size !== 4) { toast("선수 이름이 겹칩니다"); return; }
+    for (var i = 0; i < 4; i++) if (!names[i]) { toast("플레이어 " + (i + 1) + " 이름을 입력해 주세요"); return; }
+    if (new Set(names).size !== 4) { toast("플레이어 이름이 겹칩니다"); return; }
     var unit = Number($("unitInput").value);
     if (!unit || unit < 100) { toast("타당 단위금액을 입력해 주세요"); return; }
     var date = $("playedOn").value || S.today;
+    var teeOff = $("teeOff").value || "";
 
     var holes = [];
     for (var n = 1; n <= 18; n++) {
@@ -397,6 +441,7 @@
       region: S.club.region,
       front_course: p.frontName,
       back_course: p.backName,
+      teeOff: teeOff,
       players: names.map(function (nm) { return { name: nm }; }),
       base_unit: unit,
       pars: { front: p.front.slice(), back: p.back.slice() },
@@ -412,10 +457,10 @@
     DB.putRound(round).then(function () {
       return DB.setMeta("last_setup", {
         players: names, club: round.club, front_course: round.front_course,
-        back_course: round.back_course, base_unit: unit
+        back_course: round.back_course, base_unit: unit, teeOff: teeOff
       });
     }).then(function () {
-      S.lastSetup = { players: names, club: round.club, front_course: round.front_course, back_course: round.back_course, base_unit: unit };
+      S.lastSetup = { players: names, club: round.club, front_course: round.front_course, back_course: round.back_course, base_unit: unit, teeOff: teeOff };
       S.rounds.unshift(round);
       S.round = round;
       btn.disabled = false;
@@ -560,8 +605,8 @@
     box.appendChild(tags);
 
     var head = el("div", "sumrow head");
-    head.appendChild(el("div", null, "선수"));
-    head.appendChild(el("div", "v", "총타수"));
+    head.appendChild(el("div", null, "플레이어"));
+    head.appendChild(el("div", "v", "타수"));
     head.appendChild(el("div", "v", "손익"));
     box.appendChild(head);
     res.players.forEach(function (p) {
@@ -646,10 +691,10 @@
     if (!S.round) return;
     var res = computeRound();
     renderMoneyBar(res);
+    renderBoardHead();
     renderBoard(res);
     renderTotals(res);
     $("bhClub").textContent = S.round.club;
-    $("bhMeta").textContent = S.round.front_course + " / " + S.round.back_course + " · 타당 " + won(S.round.base_unit) + "원";
     var fin = S.round.status === "finalized";
     var sheetOn = !!(S.cfg.url && S.cfg.token);
     var fb = $("btnFinalize");
@@ -668,6 +713,16 @@
     $("boardMode").textContent = S.boardMode === "rel" ? "상대타수" : "실제타수";
   }
 
+  /* 플레이어 이름 + 규정타수 대비 점수(크게) · 상금(작게) */
+  function relOfSeat(res, seat) {
+    var par = 0, entered = 0;
+    res.holes.forEach(function (h) {
+      if (h.scores[seat] !== null) { par += h.par; entered++; }
+    });
+    if (!entered) return null;
+    return res.players[seat].strokes - par;
+  }
+
   function renderMoneyBar(res) {
     var bar = $("moneyBar");
     clear(bar);
@@ -675,25 +730,26 @@
     var best = -Infinity;
     res.players.forEach(function (p) { if (p.final > best) best = p.final; });
     res.players.forEach(function (p) {
-      var card = el("div", "pcard" + (p.final === best && best > 0 ? " lead" : ""));
+      var lead = p.final === best && best > 0;
+      var card = el("div", "pcard" + (lead ? " lead" : ""));
       card.appendChild(el("div", "pname", S.round.players[p.seat].name));
-      var v = el("div", "pv num " + (p.final > 0 ? "up" : (p.final < 0 ? "down" : "")));
-      v.textContent = signed(p.final);
-      card.appendChild(v);
-      card.appendChild(el("div", "ps", (p.strokes || 0) + "타" + (p.final === best && best > 0 ? " · 선두" : "")));
+      var rel = relOfSeat(res, p.seat);
+      var relCls = rel === null || rel === 0 ? "par" : (rel > 0 ? "over" : "under");
+      card.appendChild(el("div", "prel " + relCls, rel === null ? "—" : relText(rel)));
+      card.appendChild(el("div", "pmoney " + (p.final > 0 ? "up" : (p.final < 0 ? "down" : "")), signed(p.final) + "원"));
+      if (lead) card.appendChild(el("div", "plead", "선두"));
       row.appendChild(card);
     });
     bar.appendChild(row);
-    var foot = el("div", "mfoot");
-    var meta = el("div", "mmeta",
-      (S.round.played_on ? S.round.played_on.slice(5).replace("-", "/") + " · " : "") +
-      res.doubled_holes.length + "개 홀 배판" + (res.nearpin_holes ? " · 니어핀 " + res.nearpin_holes : "") +
-      (S.round.status === "finalized" ? " · 확정" : ""));
-    foot.appendChild(meta);
-    var bal = el("div", "bal" + (res.balanced ? "" : " bad"));
-    bal.textContent = res.balanced ? "4인 합계 0원 ✓" : "합계 " + signed(res.sum_final) + " ⚠";
-    foot.appendChild(bal);
-    bar.appendChild(foot);
+  }
+
+  function renderBoardHead() {
+    var box = $("boardHead");
+    clear(box);
+    box.appendChild(el("div", "ph-blank", ""));
+    (S.round.players || []).forEach(function (p) {
+      box.appendChild(el("div", "ph-name", p.name));
+    });
   }
 
   function renderBoard(res) {
@@ -744,23 +800,26 @@
       for (var s = 0; s < 4; s++) {
         (function (seat) {
           var st = h.scores[seat];
-          var diff = st === null ? 0 : st - h.par;
+          var rel = st === null ? null : st - h.par;
           var cls = "sc";
           if (st === null) cls += " empty";
-          else if (st === 1 || diff <= -1) cls += " birdie";
-          else if (diff >= 2) cls += " double";
+          else if (st === 1 || rel <= -1) cls += " birdie";
+          /* 붉은 음영: 파3만 더블(+2) 이상, 파4 이상은 트리플(+3) 이상 */
+          else if (rel >= (h.par <= 3 ? 2 : 3)) cls += " double";
           if (h.nearpin_seat === seat) cls += " near";
           if (S.hp.hole === h.hole) cls += " cur";
           var cell = el("button", cls);
           cell.type = "button";
           var relMode = S.boardMode === "rel";
           cell.appendChild(el("div", "s" + (relMode ? " rel" : ""),
-            st === null ? "·" : (relMode ? relText(diff) : String(st))));
+            st === null ? "·" : (relMode ? relText(rel) : String(st))));
           if (st !== null) {
             cell.appendChild(el("div", "net " + (h.net[seat] > 0 ? "up" : (h.net[seat] < 0 ? "down" : "")), signed(h.net[seat])));
-            var bdg = h.badges[seat];
-            if (bdg && (relMode ? (bdg !== "파" && bdg !== "보기") : true)) {
-              cell.appendChild(el("div", "bdg", bdg));
+            /* 우측 상단 작은 참고 글씨 — 파3 니어핀 당첨자는 니어성공/니어실패(빨강 볼드) */
+            if (h.par === 3 && h.nearpin_seat === seat) {
+              cell.appendChild(el("div", "nterm", rel <= 0 ? "니어성공" : "니어실패"));
+            } else {
+              cell.appendChild(el("div", "term", termOf(st, h.par)));
             }
           }
           cell.addEventListener("click", function () { openPanel(h.hole); });
@@ -804,10 +863,10 @@
   function renderTotals(res) {
     var box = $("roundTotals");
     clear(box);
-    box.appendChild(el("h2", null, "정산"));
+    box.appendChild(el("h2", "sumtitle", "경기결과"));
     var head = el("div", "sumrow head");
-    head.appendChild(el("div", null, "선수"));
-    head.appendChild(el("div", "v", "총타수"));
+    head.appendChild(el("div", null, "플레이어"));
+    head.appendChild(el("div", "v", "타수"));
     head.appendChild(el("div", "v", "최종 손익"));
     box.appendChild(head);
     res.players.forEach(function (p) {
@@ -846,7 +905,7 @@
     var box = $("pickBox");
     clear(box);
     box.appendChild(el("h3", null, hole + "번홀 파3 니어핀"));
-    box.appendChild(el("div", "sub", "니어핀을 한 선수를 고르면 그 홀 점수 칸에 표시됩니다. 파3 니어핀은 파 +1타분, 버디 이하 +2타분을 더 받아요."));
+    box.appendChild(el("div", "sub", "니어핀을 한 플레이어를 고르면 그 홀 점수 칸에 니어성공·니어실패로 표시됩니다. 파3 니어핀은 파 +1타분, 버디 이하 +2타분을 더 받아요."));
     var list = el("div", "picklist");
     list.appendChild(mkPick("없음", h.nearpin_seat === null, function () { saveNear(hole, null); }));
     for (var s = 0; s < 4; s++) {
@@ -888,9 +947,11 @@
     if (rel === 0) return "0";
     return (rel > 0 ? "+" : "−") + Math.abs(rel);
   }
+  /* 타수 명칭 — 양파는 규정타수의 2배(파3=6타·파4=8타·파5=10타) 이상, 그 위로는 더 올라가지 않는다. */
   function termOf(strokes, par) {
     if (strokes === null || strokes === undefined) return "";
     if (strokes === 1) return "홀인원";
+    if (strokes >= par * 2) return "양파";
     var d = strokes - par;
     if (d <= -3) return "알바트로스";
     if (d === -2) return "이글";
@@ -899,7 +960,8 @@
     if (d === 1) return "보기";
     if (d === 2) return "더블";
     if (d === 3) return "트리플";
-    return "+" + d;
+    if (d === 4) return "쿼드로플";
+    return "양파";
   }
   function setSaveFlag(txt, cls) {
     var n = $("hpSave");
@@ -1855,9 +1917,20 @@
   }
 
   /* ------------------------------------------------ 이벤트 */
-  $("clubQ").addEventListener("input", renderClubList);
-  $("frontSel").addEventListener("change", function () { S.frontIdx = Number(this.value); S.draftOverride = {}; renderParStrip(); });
-  $("backSel").addEventListener("change", function () { S.backIdx = Number(this.value); S.draftOverride = {}; renderParStrip(); });
+  $("clubQ").addEventListener("input", function () { S.listOpen = true; renderClubList(); });
+  $("frontSel").addEventListener("change", function () {
+    S.frontIdx = this.value === "" ? null : Number(this.value);
+    S.draftOverride = {};
+    renderCourses();
+  });
+  $("backSel").addEventListener("change", function () {
+    S.backIdx = this.value === "" ? null : Number(this.value);
+    S.draftOverride = {};
+    renderCourses();
+  });
+  $("teeOff").addEventListener("change", function () {
+    this.classList.toggle("blank", this.value === "");
+  });
   $("playedOn").addEventListener("change", function () { S.today = this.value; });
   $("unitInput").addEventListener("input", function () { setUnit(this.value); });
   document.querySelectorAll("[data-unit]").forEach(function (b) {

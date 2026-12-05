@@ -29,16 +29,22 @@
     return Math.trunc(n);
   }
 
+  /* 타수 명칭 — 양파(규정타수의 2배) 이상은 더 올라가지 않고 양파로 멈춘다.
+   * 파3: 6타(+3)부터, 파4: 8타(+4)부터, 파5: 10타(+5)부터 양파. */
   function scoreBadge(strokes, par) {
     if (strokes === null || strokes === undefined) return "";
-    var d = strokes - par;
     if (strokes === 1) return "홀인원";
-    if (d <= -2) return "이글";
+    if (strokes >= par * 2) return "양파";
+    var d = strokes - par;
+    if (d <= -3) return "알바트로스";
+    if (d === -2) return "이글";
     if (d === -1) return "버디";
     if (d === 0) return "파";
     if (d === 1) return "보기";
     if (d === 2) return "더블";
-    return "트리플";
+    if (d === 3) return "트리플";
+    if (d === 4) return "쿼드로플";
+    return "양파";
   }
 
   function settleHole(par, unit, scores, nearpinSeat) {
