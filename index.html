@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light only" />
+<meta name="theme-color" content="#0F766E" />
+<meta name="description" content="GolfDude · 4인 골프 내기 스코어카드. 인터넷 없이도 홀마다 바로 저장되고, 라운드가 끝나면 엑셀·구글 시트용 파일로 저장합니다." />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="GolfDude" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+<link rel="stylesheet" href="./style.css?v=1.0.6" />
+<title>GolfDude</title>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M6 21V3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        <path d="M6 4h11l-2.6 3.4L17 11H6z" fill="#c8442f" />
+        <ellipse cx="11" cy="21.4" rx="7" ry="1.8" fill="#10B981" opacity=".30" />
+      </svg>
+      <div>
+        <div class="eyebrow">GOLF SCORECARD · 4인 내기</div>
+        <h1 class="disp">GolfDude</h1>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="iconbtn" id="btnRecords" type="button">
+        <svg viewBox="0 0 16 16" fill="none"><path d="M3 4h10M3 8h10M3 12h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        기록
+      </button>
+      <button class="iconbtn" id="btnNew" type="button">
+        <svg viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        새 게임
+      </button>
+      <button class="iconbtn sq" id="btnSettings" type="button" aria-label="설정">
+        <svg viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="2.6" stroke="currentColor" stroke-width="1.6"/><path d="M9 2.2v2M9 13.8v2M2.2 9h2M13.8 9h2M4.2 4.2l1.4 1.4M12.4 12.4l1.4 1.4M13.8 4.2l-1.4 1.4M5.6 12.4l-1.4 1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ============ 설정(라운드 준비) ============ -->
+  <main id="viewSetup">
+    <section class="card">
+      <h2><span class="n">1</span>골프장</h2>
+      <div class="field">
+        <div class="searchwrap">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="4.6" stroke="currentColor" stroke-width="1.6"/><path d="M10.6 10.6 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <input class="txt" id="clubQ" type="search" placeholder="골프장 이름 검색 (예: 베어크리크)" autocomplete="off" />
+        </div>
+        <div class="clublist" id="clubList"></div>
+        <div class="hint" id="clubCount"></div>
+      </div>
+      <div class="field" id="courseField" hidden>
+        <div class="coursebox">
+          <div class="coursepick">
+            <div class="cp-l">전반 9홀</div>
+            <select id="frontSel"></select>
+          </div>
+          <div class="coursepick">
+            <div class="cp-l">후반 9홀</div>
+            <select id="backSel"></select>
+          </div>
+        </div>
+        <div class="parstrip" id="parStrip"></div>
+        <div class="hint">숫자를 누르면 파(Par)를 고칠 수 있어요. 고친 값은 이 기기의 골프장 코스에 저장됩니다.</div>
+      </div>
+      <button class="btn sm" id="btnAddClub" type="button" style="width:100%;margin-top:10px;">＋ 목록에 없는 골프장 추가</button>
+    </section>
+
+    <section class="card">
+      <h2><span class="n">2</span>선수 4명</h2>
+      <div class="prow">
+        <div class="field"><label class="lbl">선수 1</label><input class="txt" id="p0" maxlength="8" placeholder="이름" autocomplete="off" /></div>
+        <div class="field"><label class="lbl">선수 2</label><input class="txt" id="p1" maxlength="8" placeholder="이름" autocomplete="off" /></div>
+        <div class="field"><label class="lbl">선수 3</label><input class="txt" id="p2" maxlength="8" placeholder="이름" autocomplete="off" /></div>
+        <div class="field"><label class="lbl">선수 4</label><input class="txt" id="p3" maxlength="8" placeholder="이름" autocomplete="off" /></div>
+      </div>
+      <div class="field">
+        <label class="lbl">날짜</label>
+        <input class="txt num" id="playedOn" type="date" />
+      </div>
+      <div class="chips" id="lastMembers"></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="n">3</span>타당 단위금액</h2>
+      <div class="unitrow">
+        <button class="chip" type="button" data-unit="2000">2,000원</button>
+        <button class="chip" type="button" data-unit="5000">5,000원</button>
+        <input class="txt num" id="unitInput" type="number" inputmode="numeric" min="100" step="1000" />
+      </div>
+      <div class="hint" id="unitHint">파3은 더블보기, 파4·5는 트리플보기 이상이면 그 홀은 2배가 됩니다.</div>
+    </section>
+
+    <button class="bigbtn" id="btnStart" type="button">게임 시작</button>
+    <div class="hint" style="text-align:center;margin-top:9px;">4명 순손익 합계는 언제나 0원이 됩니다. 입력은 이 기기에 바로 저장됩니다.</div>
+  </main>
+
+  <!-- ============ 스코어카드 ============ -->
+  <main id="viewRound" hidden>
+    <div class="moneybar" id="moneyBar"></div>
+    <div class="boardwrap">
+      <div class="bhead">
+        <div class="bh-l"><span id="bhClub">—</span></div>
+        <div class="bh-r"><span id="bhMeta"></span><button class="modetog" id="boardMode" type="button">상대타수</button></div>
+      </div>
+      <div class="board" id="board"></div>
+      <div class="board-legend">
+        <span>−1 버디 · 0 파 · +1 보기</span>
+        <span><i style="background:var(--plus-soft)"></i>버디 이하</span>
+        <span><i style="background:var(--minus-soft)"></i>더블보기 이상(파3은 배판)</span>
+        <span><i style="background:var(--amber)"></i>배판 ×2</span>
+        <span><i style="background:var(--near)"></i>파3 니어핀</span>
+      </div>
+    </div>
+    <section class="card sumcard" id="roundTotals"></section>
+  </main>
+
+  <!-- ============ 기록 ============ -->
+  <main id="viewRecords" hidden>
+    <section class="card" id="exportCard"></section>
+    <section class="card" id="cumCard"></section>
+    <div id="recordsList"></div>
+  </main>
+
+  <!-- ============ 설정 ============ -->
+  <main id="viewSettings" hidden>
+    <div id="settingsBox"></div>
+  </main>
+
+  <!-- ============ 하단 고정 액션 ============ -->
+  <nav class="actionbar" id="actionBar" hidden>
+    <button class="abtn primary" id="btnFinalize" type="button"><span class="ico">✔</span><span>라운드 확정</span></button>
+    <button class="abtn" id="btnSaveFile" type="button"><span class="ico">⤓</span><span>파일 저장</span></button>
+    <button class="abtn" id="btnSheet" type="button"><span class="ico">⟳</span><span>구글 시트</span></button>
+  </nav>
+</div>
+
+<!-- 홀 점수 입력 (4인 세로 · 자동 저장) -->
+<div class="veil" id="holeVeil">
+  <div class="holebox">
+    <div class="hp-head">
+      <button class="hpn" id="hpPrev" type="button">◀ 이전</button>
+      <div class="hp-title">
+        <div class="hh" id="hpHole">1번홀</div>
+        <div class="hm" id="hpMeta">전반 OUT · Par 4</div>
+      </div>
+      <button class="hpn" id="hpNext" type="button">다음 ▶</button>
+    </div>
+    <div class="hp-strip" id="hpStrip"></div>
+    <div class="hp-grid" id="hpGrid"></div>
+    <div class="hp-totcap">라운드 누적 손익 <span class="saveflag" id="hpSave">자동 저장</span></div>
+    <div class="hp-totrow" id="hpTotals"></div>
+    <div class="hp-quick">
+      <button id="hpAllPar" type="button">전원 파</button>
+      <button id="hpClear" type="button">이 홀 지우기</button>
+      <button class="primary" id="hpDone" type="button">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 니어핀 / 코스 파 / 일반 선택 -->
+<div class="veil" id="pickVeil">
+  <div class="sheetbox" id="pickBox"></div>
+</div>
+
+<!-- 골프장 추가 -->
+<div class="veil" id="addVeil">
+  <div class="sheetbox">
+    <h3>골프장 추가</h3>
+    <div class="sub">목록에 없는 골프장·코스를 직접 넣습니다. 이 기기에만 저장됩니다.</div>
+    <div class="field" style="margin-top:12px;"><label class="lbl">골프장 이름</label><input class="txt" id="addClubName" placeholder="예: 한양파인CC" /></div>
+    <div class="field"><label class="lbl">지역 (선택)</label><input class="txt" id="addClubRegion" placeholder="예: 경기 고양시" /></div>
+    <div class="field"><label class="lbl">코스 이름</label><input class="txt" id="addCourseName" placeholder="예: 파인" /></div>
+    <div class="field">
+      <label class="lbl">1~9번홀 파(Par)</label>
+      <div class="pargrid" id="addPars"></div>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn" type="button" id="addCancel">취소</button>
+      <button class="btn primary" type="button" id="addSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 기록 상세 -->
+<div class="veil" id="recVeil">
+  <div class="sheetbox" id="recBox"></div>
+</div>
+
+<!-- 구글 시트 자동 연동 (선택) -->
+<div class="veil" id="sheetVeil">
+  <div class="sheetbox" id="sheetBox"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="./engine.js?v=1.0.6"></script>
+<script src="./db.js?v=1.0.6"></script>
+<script src="./sync.js?v=1.0.6"></script>
+<script src="./csv.js?v=1.0.6"></script>
+<script src="./app.js?v=1.0.6"></script>
+</body>
+</html>
