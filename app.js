@@ -7,7 +7,7 @@
   "use strict";
 
   var E = window.GolfEngine, DB = window.GolfDB, SYNC = window.GolfSync, CSV = window.GolfCSV, SHARE = window.GolfShare;
-  var APP_VERSION = "1.1.1";
+  var APP_VERSION = "1.1.2";
   var DOW = ["일", "월", "화", "수", "목", "금", "토"];
   var CODE_URL = "https://github.com/archidude-glitch/GolfDude/blob/main/apps_script.gs";
   var RAW_URL = "https://raw.githubusercontent.com/archidude-glitch/GolfDude/main/apps_script.gs";
@@ -161,10 +161,13 @@
     $("viewRecords").hidden = name !== "records";
     $("viewSettings").hidden = name !== "settings";
     $("actionBar").hidden = name !== "round";
+    var appEl = document.querySelector(".app");
+    if (appEl) appEl.classList.toggle("round-lock", name === "round");
     $("btnRecords").classList.toggle("on", name === "records");
     $("btnNew").classList.toggle("on", name === "setup");
     $("btnSettings").classList.toggle("on", name === "settings");
     window.scrollTo(0, 0);
+    if ($("roundScroll")) $("roundScroll").scrollTop = 0;
     if (name === "settings") renderSettings();
   }
 

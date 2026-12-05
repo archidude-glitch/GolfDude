@@ -656,3 +656,23 @@
     border: 1px solid var(--mint-2); background: #fff;
     font-size: 12px; font-weight: 800; color: var(--deep);
   }
+
+  /* ================= v1.1.2 · 게임 화면 상단 고정 + 홀 입력만 스크롤 ================= */
+  .app.round-lock { height: 100dvh; overflow: hidden; }
+  .app.round-lock header.top { position: static; flex: 0 0 auto; z-index: 30; }
+  .app.round-lock #viewRound {
+    flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
+    padding: 0 12px calc(70px + env(safe-area-inset-bottom)); overflow: hidden;
+  }
+  .app.round-lock .moneybar { position: relative; top: auto; margin: 0 -12px 10px; flex: 0 0 auto; }
+  .app.round-lock .boardtop {
+    flex: 0 0 auto; position: relative; z-index: 6;
+    border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0;
+    box-shadow: 0 10px 18px -16px rgba(15,23,42,.55);
+  }
+  .app.round-lock .roundscroll {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .app.round-lock .boardbody { border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; box-shadow: none; }
+  .app.round-lock .roundscroll > .card:last-child { margin-bottom: 0; }
