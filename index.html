@@ -12,7 +12,7 @@
 <link rel="manifest" href="./manifest.webmanifest" />
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
-<link rel="stylesheet" href="./style.css?v=1.1.1" />
+<link rel="stylesheet" href="./style.css?v=1.1.2" />
 <title>GolfDude</title>
 </head>
 <body>
@@ -118,7 +118,7 @@
   <!-- ============ 스코어카드 ============ -->
   <main id="viewRound" hidden>
     <div class="moneybar" id="moneyBar"></div>
-    <div class="boardwrap">
+    <div class="boardwrap boardtop">
       <div class="bhead">
         <div class="bh-l"><span id="bhClub">—</span></div>
         <div class="bh-r">
@@ -129,9 +129,13 @@
         </div>
       </div>
       <div class="phead" id="boardHead"></div>
-      <div class="board" id="board"></div>
     </div>
-    <section class="card sumcard" id="roundTotals"></section>
+    <div class="roundscroll" id="roundScroll">
+      <div class="boardwrap boardbody">
+        <div class="board" id="board"></div>
+      </div>
+      <section class="card sumcard" id="roundTotals"></section>
+    </div>
   </main>
 
   <!-- ============ 기록 ============ -->
@@ -219,11 +223,11 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="./engine.js?v=1.1.1"></script>
-<script src="./db.js?v=1.1.1"></script>
-<script src="./sync.js?v=1.1.1"></script>
-<script src="./csv.js?v=1.1.1"></script>
-<script src="./share.js?v=1.1.1"></script>
-<script src="./app.js?v=1.1.1"></script>
+<script src="./engine.js?v=1.1.2"></script>
+<script src="./db.js?v=1.1.2"></script>
+<script src="./sync.js?v=1.1.2"></script>
+<script src="./csv.js?v=1.1.2"></script>
+<script src="./share.js?v=1.1.2"></script>
+<script src="./app.js?v=1.1.2"></script>
 </body>
 </html>

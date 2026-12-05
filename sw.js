@@ -5,18 +5,18 @@
  *   설정 화면의 [새 버전 적용]을 눌렀을 때만 갈아끼운다.
  * - 구글 시트로 보내는 POST 요청은 건드리지 않고 네트워크로 그대로 보낸다.
  */
-var CACHE_NAME = "golfdude-v1.1.1";
+var CACHE_NAME = "golfdude-v1.1.2";
 
 var SHELL = [
   "./",
   "./index.html",
-  "./style.css?v=1.1.1",
-  "./engine.js?v=1.1.1",
-  "./db.js?v=1.1.1",
-  "./sync.js?v=1.1.1",
-  "./csv.js?v=1.1.1",
-  "./share.js?v=1.1.1",
-  "./app.js?v=1.1.1",
+  "./style.css?v=1.1.2",
+  "./engine.js?v=1.1.2",
+  "./db.js?v=1.1.2",
+  "./sync.js?v=1.1.2",
+  "./csv.js?v=1.1.2",
+  "./share.js?v=1.1.2",
+  "./app.js?v=1.1.2",
   "./manifest.webmanifest",
   "./data/courses.json",
   "./icons/icon-192.png",
