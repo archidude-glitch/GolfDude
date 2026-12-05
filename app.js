@@ -7,7 +7,7 @@
   "use strict";
 
   var E = window.GolfEngine, DB = window.GolfDB, SYNC = window.GolfSync, CSV = window.GolfCSV, SHARE = window.GolfShare;
-  var APP_VERSION = "1.1.0";
+  var APP_VERSION = "1.1.1";
   var DOW = ["일", "월", "화", "수", "목", "금", "토"];
   var CODE_URL = "https://github.com/archidude-glitch/GolfDude/blob/main/apps_script.gs";
   var RAW_URL = "https://raw.githubusercontent.com/archidude-glitch/GolfDude/main/apps_script.gs";
@@ -369,24 +369,51 @@
       : "타당 단위금액을 입력해 주세요.";
   }
 
-  /* 티오프 시간 선택 메뉴 — 오전/오후 00시 00분 (10분 단위 · 04:00~20:00) */
-  function buildTeeOptions() {
-    var sel = $("teeOff");
-    clear(sel);
-    var o0 = document.createElement("option");
-    o0.value = "";
-    o0.textContent = "티오프 시간 선택";
-    sel.appendChild(o0);
-    for (var m = 4 * 60; m <= 20 * 60; m += 10) {
-      var h = Math.floor(m / 60), mi = m % 60;
-      var h12 = h % 12; if (h12 === 0) h12 = 12;
-      var o = document.createElement("option");
-      o.value = pad2(h) + ":" + pad2(mi);
-      o.textContent = (h < 12 ? "오전 " : "오후 ") + pad2(h12) + "시 " + pad2(mi) + "분";
-      sel.appendChild(o);
+  /* 티오프 시간 선택 — 오전/오후 · 1~12시 · 00~59분, 3칸 스크롤러 */
+  var TEE_DEFAULT = "07:00";
+
+  function buildTeeSelects() {
+    var ap = $("teeAmpm"), hr = $("teeHour"), mi = $("teeMin");
+    if (!ap || !hr || !mi) return;
+    clear(ap); clear(hr); clear(mi);
+    var ampm = [["am", "오전"], ["pm", "오후"]];
+    for (var i = 0; i < ampm.length; i++) {
+      var oa = document.createElement("option");
+      oa.value = ampm[i][0];
+      oa.textContent = ampm[i][1];
+      ap.appendChild(oa);
     }
-    sel.value = "";
-    sel.classList.add("blank");
+    for (var h = 1; h <= 12; h++) {
+      var oh = document.createElement("option");
+      oh.value = String(h);
+      oh.textContent = h + "시";
+      hr.appendChild(oh);
+    }
+    for (var m = 0; m < 60; m++) {
+      var om = document.createElement("option");
+      om.value = String(m);
+      om.textContent = pad2(m) + "분";
+      mi.appendChild(om);
+    }
+  }
+
+  /* 3칸 → 내부 저장형식 24시간 "HH:MM" */
+  function readTeeOff() {
+    var ap = $("teeAmpm"), hr = $("teeHour"), mi = $("teeMin");
+    if (!ap || !hr || !mi) return "";
+    var h12 = Number(hr.value) || 12;
+    var h24 = (h12 % 12) + (ap.value === "pm" ? 12 : 0);
+    return pad2(h24) + ":" + pad2(Number(mi.value) || 0);
+  }
+
+  /* 내부 저장형식 24시간 "HH:MM" → 3칸 */
+  function setTeeOff(v) {
+    var mt = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(v || "").trim());
+    var h24 = mt ? Number(mt[1]) : 7;
+    var m = mt ? Number(mt[2]) : 0;
+    $("teeAmpm").value = h24 < 12 ? "am" : "pm";
+    $("teeHour").value = String(h24 % 12 === 0 ? 12 : h24 % 12);
+    $("teeMin").value = String(m);
   }
 
   function setupDefaults() {
@@ -394,7 +421,8 @@
     $("playedOn").value = S.today;
     $("unitInput").value = S.unit;
     setUnit(S.unit);
-    buildTeeOptions();
+    buildTeeSelects();
+    setTeeOff(S.lastSetup && S.lastSetup.teeOff ? S.lastSetup.teeOff : TEE_DEFAULT);
     if (S.lastSetup && S.lastSetup.players) {
       for (var i = 0; i < 4; i++) $("p" + i).value = S.lastSetup.players[i] || "";
       var c = findClub(S.lastSetup.club);
@@ -422,7 +450,7 @@
     var unit = Number($("unitInput").value);
     if (!unit || unit < 100) { toast("타당 단위금액을 입력해 주세요"); return; }
     var date = $("playedOn").value || S.today;
-    var teeOff = $("teeOff").value || "";
+    var teeOff = readTeeOff();
 
     var holes = [];
     for (var n = 1; n <= 18; n++) {
@@ -710,7 +738,20 @@
     var shb = $("btnSheet");
     shb.hidden = !sheetOn;
     shb.querySelector("span:last-child").textContent = S.round.synced_at ? "시트 기록됨" : "시트 올리기";
-    $("boardMode").textContent = S.boardMode === "rel" ? "상대타수" : "실제타수";
+    setBoardModeUI();
+  }
+
+  /* 상대타수 / 실제타수 2칸 세그먼트 토글 상태 */
+  function setBoardModeUI() {
+    var box = $("boardMode");
+    if (!box) return;
+    box.setAttribute("data-mode", S.boardMode);
+    var opts = box.querySelectorAll(".mt-opt");
+    for (var i = 0; i < opts.length; i++) {
+      var on = opts[i].getAttribute("data-mode") === S.boardMode;
+      opts[i].classList.toggle("on", on);
+      opts[i].setAttribute("aria-selected", on ? "true" : "false");
+    }
   }
 
   /* 플레이어 이름 + 규정타수 대비 점수(크게) · 상금(작게) */
@@ -848,8 +889,11 @@
       return row;
     }
 
-    section("전반 OUT", front);
-    section("후반 IN", back);
+    /* 전반/후반 구간 헤더 — 앞 화면에서 고른 실제 코스명을 그대로 쓴다 */
+    var frontName = (S.round && S.round.front_course) || "OUT";
+    var backName = (S.round && S.round.back_course) || "IN";
+    section("전반 " + frontName, front);
+    section("후반 " + backName, back);
     var allSum = { strokes: [0, 0, 0, 0], net: [0, 0, 0, 0], par: 0, entered: [0, 0, 0, 0] };
     res.holes.forEach(function (h) {
       allSum.par += h.par;
@@ -1020,7 +1064,9 @@
     var h = holeOf(S.round, hole);
     if (!h) return;
     $("hpHole").textContent = hole + "번홀";
-    var meta = (hole <= 9 ? "전반 OUT" : "후반 IN") + " · Par " + h.par;
+    var frontName = (S.round && S.round.front_course) || "OUT";
+    var backName = (S.round && S.round.back_course) || "IN";
+    var meta = (hole <= 9 ? "전반 " + frontName : "후반 " + backName) + " · Par " + h.par;
     if (h.doubled) meta += " · 배판 ×2";
     $("hpMeta").textContent = meta;
     $("hpPrev").disabled = hole <= 1;
@@ -1928,9 +1974,6 @@
     S.draftOverride = {};
     renderCourses();
   });
-  $("teeOff").addEventListener("change", function () {
-    this.classList.toggle("blank", this.value === "");
-  });
   $("playedOn").addEventListener("change", function () { S.today = this.value; });
   $("unitInput").addEventListener("input", function () { setUnit(this.value); });
   document.querySelectorAll("[data-unit]").forEach(function (b) {
@@ -1991,9 +2034,12 @@
     toast(hole + "번홀 점수를 지웠어요");
   });
   $("holeVeil").addEventListener("click", function (e) { if (e.target === $("holeVeil")) closePanel(); });
-  $("boardMode").addEventListener("click", function () {
-    S.boardMode = S.boardMode === "rel" ? "stroke" : "rel";
-    this.textContent = S.boardMode === "rel" ? "상대타수" : "실제타수";
+  $("boardMode").addEventListener("click", function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest(".mt-opt") : null;
+    var mode = btn ? btn.getAttribute("data-mode") : "";
+    if (!mode || mode === S.boardMode) return;
+    S.boardMode = mode;
+    setBoardModeUI();
     if (S.round) renderRound();
   });
 

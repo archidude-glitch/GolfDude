@@ -12,7 +12,7 @@
 <link rel="manifest" href="./manifest.webmanifest" />
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
-<link rel="stylesheet" href="./style.css?v=1.1.0" />
+<link rel="stylesheet" href="./style.css?v=1.1.1" />
 <title>GolfDude</title>
 </head>
 <body>
@@ -92,7 +92,11 @@
         </div>
         <div class="field">
           <label class="lbl">티오프 시간</label>
-          <select class="txt tee" id="teeOff"></select>
+          <div class="tee3">
+            <select class="txt tee" id="teeAmpm" aria-label="오전 오후"></select>
+            <select class="txt tee" id="teeHour" aria-label="시"></select>
+            <select class="txt tee" id="teeMin" aria-label="분"></select>
+          </div>
         </div>
       </div>
     </section>
@@ -117,7 +121,12 @@
     <div class="boardwrap">
       <div class="bhead">
         <div class="bh-l"><span id="bhClub">—</span></div>
-        <div class="bh-r"><button class="modetog" id="boardMode" type="button">상대타수</button></div>
+        <div class="bh-r">
+          <div class="modetog" id="boardMode" data-mode="rel" role="tablist" aria-label="타수 표시 방식">
+            <button class="mt-opt on" type="button" role="tab" data-mode="rel" aria-selected="true">상대타수</button>
+            <button class="mt-opt" type="button" role="tab" data-mode="stroke" aria-selected="false">실제타수</button>
+          </div>
+        </div>
       </div>
       <div class="phead" id="boardHead"></div>
       <div class="board" id="board"></div>
@@ -210,11 +219,11 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="./engine.js?v=1.1.0"></script>
-<script src="./db.js?v=1.1.0"></script>
-<script src="./sync.js?v=1.1.0"></script>
-<script src="./csv.js?v=1.1.0"></script>
-<script src="./share.js?v=1.1.0"></script>
-<script src="./app.js?v=1.1.0"></script>
+<script src="./engine.js?v=1.1.1"></script>
+<script src="./db.js?v=1.1.1"></script>
+<script src="./sync.js?v=1.1.1"></script>
+<script src="./csv.js?v=1.1.1"></script>
+<script src="./share.js?v=1.1.1"></script>
+<script src="./app.js?v=1.1.1"></script>
 </body>
 </html>
