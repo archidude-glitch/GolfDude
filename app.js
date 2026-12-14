@@ -7,7 +7,7 @@
   "use strict";
 
   var E = window.GolfEngine, DB = window.GolfDB, SYNC = window.GolfSync, CSV = window.GolfCSV, SHARE = window.GolfShare;
-  var APP_VERSION = "1.1.2";
+  var APP_VERSION = "1.1.3";
   var DOW = ["일", "월", "화", "수", "목", "금", "토"];
   var CODE_URL = "https://github.com/archidude-glitch/GolfDude/blob/main/apps_script.gs";
   var RAW_URL = "https://raw.githubusercontent.com/archidude-glitch/GolfDude/main/apps_script.gs";
